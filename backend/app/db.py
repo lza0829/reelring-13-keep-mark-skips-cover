@@ -49,6 +49,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           state TEXT NOT NULL,
           frames INTEGER NOT NULL DEFAULT 0,
           index_state TEXT NOT NULL,
+          archived INTEGER NOT NULL DEFAULT 0,
           opened_at TEXT,
           sealed_at TEXT
         );
@@ -72,3 +73,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    _ensure_column(conn, "segments", "archived", "INTEGER NOT NULL DEFAULT 0")
+
+
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:
+    cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")

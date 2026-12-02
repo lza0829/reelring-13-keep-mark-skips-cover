@@ -49,11 +49,14 @@ def alloc_slot(conn, camera_id: int) -> int:
             return n
     if rule["full_policy"] != "覆盖最旧":
         raise HTTPException(409, "卡满，按停录停下")
-    oldest = conn.execute(
-        "SELECT * FROM segments WHERE camera_id=? AND state='已封口' ORDER BY seq ASC LIMIT 1",
-        (camera_id,),
-    ).fetchone()
+    oldest = claim_oldest(conn, camera_id)
     if not oldest:
+        blocked = conn.execute(
+            "SELECT COUNT(*) AS c FROM segments WHERE camera_id=? AND state='已封口' AND archived=1",
+            (camera_id,),
+        ).fetchone()["c"]
+        if blocked:
+            raise HTTPException(409, "卡满，留档挡住了覆盖，按停录停下")
         raise HTTPException(409, "没有可覆盖的封口片段")
     conn.execute("UPDATE segments SET state='已覆盖', index_state='作废' WHERE id=?", (oldest["id"],))
     conn.execute(
@@ -61,6 +64,40 @@ def alloc_slot(conn, camera_id: int) -> int:
         (now_iso(), oldest["id"]),
     )
     return int(oldest["slot_no"])
+
+
+def claim_oldest(conn, camera_id: int):
+    """卡满时挑出这一帧要盖的封口段。
+
+    留档能挡住覆盖：留档段保持已封口、索引仍已提交，改盖序号最小的
+    未留档封口段；所有封口段都留档时返回 None，由调用方按停录处理。
+    没有任何留档时，仍然盖序号最小的封口段。
+    """
+    archived = conn.execute(
+        "SELECT COUNT(*) AS c FROM segments WHERE camera_id=? AND state='已封口' AND archived=1",
+        (camera_id,),
+    ).fetchone()["c"]
+    sql = "SELECT * FROM segments WHERE camera_id=? AND state='已封口'"
+    params: tuple = (camera_id,)
+    if archived:
+        sql += " AND archived=0"
+    sql += " ORDER BY seq ASC LIMIT 1"
+    return conn.execute(sql, params).fetchone()
+
+
+def set_archived(conn, segment_id: int, archived: bool):
+    """给已封口片段打上或撤掉留档标记。
+
+    只翻 archived 一位：不改 state、不改索引、不换槽，也不碰其他段。
+    因此在留档和覆盖之间掉电，段还是已封口，重启后标记仍在。
+    """
+    seg = conn.execute("SELECT * FROM segments WHERE id=?", (segment_id,)).fetchone()
+    if not seg:
+        raise HTTPException(404, "片段不存在")
+    if seg["state"] != "已封口":
+        raise HTTPException(409, "只有已封口片段能留档")
+    conn.execute("UPDATE segments SET archived=? WHERE id=?", (1 if archived else 0, segment_id))
+    return row_dict(conn.execute("SELECT * FROM segments WHERE id=?", (segment_id,)).fetchone())
 
 
 def start_rec(conn, camera_id: int):
@@ -149,6 +186,7 @@ def ring_face(conn, camera_id: int):
                 "seq": s["seq"] if s else None,
                 "frames": s["frames"] if s else 0,
                 "index_state": s["index_state"] if s else None,
+                "archived": bool(s["archived"]) if s else False,
                 "segment_id": s["id"] if s else None,
             }
         )

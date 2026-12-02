@@ -17,7 +17,9 @@ def cards():
                       (SELECT COUNT(*) FROM segments s
                        WHERE s.camera_id=m.camera_id AND s.state='写入中') AS writing,
                       (SELECT COUNT(*) FROM segments s
-                       WHERE s.camera_id=m.camera_id AND s.state='空洞') AS holes
+                       WHERE s.camera_id=m.camera_id AND s.state='空洞') AS holes,
+                      (SELECT COUNT(*) FROM segments s
+                       WHERE s.camera_id=m.camera_id AND s.state='已封口' AND s.archived=1) AS archived
                FROM media_cards m JOIN cameras c ON c.id=m.camera_id
                ORDER BY m.id"""
         ).fetchall()

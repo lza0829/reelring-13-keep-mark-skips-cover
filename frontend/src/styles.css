@@ -189,6 +189,8 @@ th { color: var(--muted); font-weight: 700; }
 .tag-未提交 { background: #fff; border: 1px dashed var(--magenta); color: var(--magenta-deep); }
 .tag-已提交 { background: var(--lime); }
 .tag-作废 { color: var(--muted); }
+.tag-留档 { background: #fff; border: 1px solid var(--magenta-deep); color: var(--magenta-deep); }
+.slot-chip.slot-archived { border-color: var(--magenta-deep); box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--magenta-deep); }
 @media (max-width: 760px) {
   .dial-wrap { grid-template-columns: 1fr; }
 }

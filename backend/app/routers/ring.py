@@ -21,7 +21,7 @@ def segments():
                FROM segments s JOIN cameras c ON c.id=s.camera_id
                ORDER BY s.id DESC"""
         ).fetchall()
-        return [row_dict(r) for r in rows]
+        return [{**row_dict(r), "archived": bool(r["archived"])} for r in rows]
 
 
 @router.get("/索引")

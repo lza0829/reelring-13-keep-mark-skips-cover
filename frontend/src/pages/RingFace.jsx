@@ -41,15 +41,16 @@ export default function RingFace() {
               const x = 130 + Math.cos(ang) * 108;
               const y = 130 + Math.sin(ang) * 108;
               return (
-                <div key={s.slot_no} className="slot-chip" style={{ left: x, top: y }}>
+                <div key={s.slot_no} className={`slot-chip${s.archived ? " slot-archived" : ""}`} style={{ left: x, top: y }}>
                   {s.slot_no} {s.state}
+                  {s.archived ? " · 留档" : ""}
                 </div>
               );
             })}
           </div>
           <table>
             <thead>
-              <tr><th>槽</th><th>片段</th><th>帧</th><th>文件</th><th>索引</th></tr>
+              <tr><th>槽</th><th>片段</th><th>帧</th><th>文件</th><th>索引</th><th>留档</th></tr>
             </thead>
             <tbody>
               {slots.map((s) => (
@@ -59,6 +60,7 @@ export default function RingFace() {
                   <td>{s.frames}</td>
                   <td><span className={`tag tag-${s.state}`}>{s.state}</span></td>
                   <td>{s.index_state ? <span className={`tag tag-${s.index_state}`}>{s.index_state}</span> : "—"}</td>
+                  <td>{s.archived ? <span className="tag tag-留档">留档</span> : "—"}</td>
                 </tr>
               ))}
             </tbody>
